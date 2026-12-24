@@ -1,0 +1,7 @@
+node_modules
+dist
+.tools
+*.blend1
+.vercel
+__pycache__
+.env*

@@ -1,0 +1,5 @@
+dist
+public
+.tools
+src/sim/kernels.gen.ts
+package-lock.json

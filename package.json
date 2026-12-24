@@ -1,0 +1,25 @@
+{
+  "name": "riptide",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node tools/test/all.mjs",
+    "test:browser": "node tools/test/bench.mjs",
+    "build:wasm": "node tools/build-wasm.mjs",
+    "bake:world": "node tools/bake/world.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@webgpu/types": "^0.1.74",
+    "puppeteer-core": "^26.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

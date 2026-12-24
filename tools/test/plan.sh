@@ -1,0 +1,3 @@
+#!/bin/sh
+# plan.sh : top-down plans of the regions into .tools/plan, with 100 m labels
+mkdir -p .tools/plan; for r in ${@:-cove mangrove neon cinder storm frost sky}; do ( L=$(node --experimental-strip-types --no-warnings tools/test/plan.ts $r .tools/plan/$r.ppm); set -- $L; X0=$3; Z0=$6; A=""; i=0; while [ $i -le 11 ]; do x=$(( ( (X0 / 100) + i ) * 100 )); p=$(( x - X0 )); A="$A -draw 'text $p,12 \"$x\"'"; z=$(( ( (Z0 / 100) + i ) * 100 )); p=$(( z - Z0 )); A="$A -draw 'text 2,$p \"$z\"'"; i=$((i+1)); done; eval "magick .tools/plan/$r.ppm -fill black -pointsize 15 -gravity NorthWest $A -quality 90 .tools/plan/$r.jpg"; rm .tools/plan/$r.ppm ) & done; wait
