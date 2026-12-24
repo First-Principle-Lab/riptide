@@ -4,6 +4,8 @@ An open-world jet ski stunt game that runs in the browser. One ocean, seven regi
 
 ![The title film](public/hero.webp)
 
+**Play it:** https://riptide-jetski.vercel.app
+
 ## Run it
 
 ```sh
@@ -16,7 +18,7 @@ npm run build      # type-checks, then writes the static site to dist/ (57 MB)
 npm run preview    # serves dist/ on http://localhost:5198
 ```
 
-To deploy on Vercel, import the repository. `vercel.json` holds the build command, the output folder and the cache headers. The game needs no special headers: it uses no `SharedArrayBuffer`.
+The live site was published with the Vercel CLI: `vercel build --prod && vercel deploy --prebuilt --prod`. Pushing to GitHub does not update it. To deploy your own copy, import the repository. `vercel.json` holds the build command, the output folder and the cache headers. The game needs no special headers: it uses no `SharedArrayBuffer`.
 
 **Browser:** it needs WebGPU: a current Chrome or Edge, Safari 26, or Firefox 141 on Windows. Without it the page says so and stops. On Linux, use a Chrome-based browser: Helium 158 and Chromium 154 run it as they are. Zen 1.23 (Firefox 158) does not offer WebGPU there by default. If an older Chrome says it is missing, start it with `--enable-unsafe-webgpu --enable-features=Vulkan`.
 
@@ -157,7 +159,6 @@ Other targets from the brief:
 - No human has played it. Difficulty was tuned with scripted riders, so expect some events to feel too easy or too hard.
 - Gamepad support is written, but no real gamepad was connected.
 - Only this one computer, in Chromium and Helium on Linux. No other GPU or operating system.
-- `vercel.json` is written, but nothing has been deployed.
 - Nobody has listened to the sound. Loudness, pitch and differences between regions were measured.
 - Frame times were measured in a hidden window without vsync, with other programs open. The table is one 15-second run per region, and the 99% figure moves by a few milliseconds between runs.
 - Other heavy programs slow it down. In a 3.6-minute ride in Helium it averaged 161 fps while they used under 15% of the CPU, and 104 fps while they used over half. The slowest second was 93 fps.
