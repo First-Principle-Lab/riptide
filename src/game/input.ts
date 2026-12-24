@@ -123,6 +123,12 @@ export class Controls {
   usingPad = false;
   look = { x: 0, y: 0 };
   mouse = { dx: 0, dy: 0, wheel: 0, down: false };
+  /** Riding with the mouse as the camera: every movement counts, and the pointer is ours. */
+  private aim = false;
+  private asked = 0;
+  private letGo = false;
+  /** When the browser took the pointer back: Esc, or another window. */
+  private freedAt = -1e9;
   capture: ((code: string, pad: boolean) => void) | null = null;
   onAny: (() => void) | null = null;
   private steer = 0;
@@ -135,6 +141,8 @@ export class Controls {
     this.pads = { ...structuredClone(PADS), ...p };
     addEventListener('keydown', e => {
       this.onAny?.();
+      if (e.code === 'Escape' && performance.now() - this.freedAt < 300) return; // the same press that gave the pointer back
+      this.grab();
       if (this.capture) {
         e.preventDefault();
         const c = this.capture;
@@ -157,7 +165,8 @@ export class Controls {
     addEventListener('keyup', e => this.down.delete(e.code));
     addEventListener('blur', () => this.down.clear());
     addEventListener('mousemove', e => {
-      if (this.mouse.down) {
+      this.grab();
+      if (this.mouse.down || this.aim) {
         this.mouse.dx += e.movementX;
         this.mouse.dy += e.movementY;
       }
@@ -165,6 +174,21 @@ export class Controls {
     addEventListener('mousedown', e => {
       this.onAny?.();
       if ((e.target as HTMLElement).id === 'view') this.mouse.down = true;
+      this.grab();
+    });
+    addEventListener('contextmenu', e => {
+      if ((e.target as HTMLElement).id === 'view') e.preventDefault();
+    });
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement) {
+        if (!this.aim) this.release(); // the menu was faster than the browser
+        return;
+      }
+      if (!this.letGo && this.aim) {
+        this.hit.add('pause'); // browsers keep that Esc to themselves
+        this.freedAt = performance.now();
+      }
+      this.letGo = false;
     });
     addEventListener('mouseup', () => {
       this.mouse.down = false;
@@ -176,6 +200,32 @@ export class Controls {
       },
       { passive: true },
     );
+  }
+  /** Called every frame: `on` while the mouse should turn the camera. */
+  aiming(on: boolean) {
+    if (on === this.aim) return;
+    this.aim = on;
+    this.mouse.dx = this.mouse.dy = 0;
+    if (!on) this.release();
+    else this.grab();
+  }
+  /** Hides the pointer and keeps it in the window. Browsers allow it only after a key or a click, so it is asked for on each of them until it works. */
+  private grab() {
+    const t = performance.now(),
+      v = document.getElementById('view');
+    if (!this.aim || !v?.requestPointerLock || document.pointerLockElement || t - this.asked < 250) return;
+    if (navigator.userActivation && !navigator.userActivation.isActive) return;
+    this.asked = t;
+    try {
+      void Promise.resolve(v.requestPointerLock() as unknown).catch(() => {}); // refused: the mouse still turns the camera, only the pointer shows
+    } catch {
+      /* the same, in older browsers */
+    }
+  }
+  private release() {
+    if (!document.pointerLockElement) return;
+    this.letGo = true;
+    document.exitPointerLock();
   }
   private known(c: string) {
     return (

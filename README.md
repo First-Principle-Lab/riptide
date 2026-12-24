@@ -1,6 +1,6 @@
 # RIPTIDE: one game, two prompts, every new model
 
-This is a full slop game. An AI model planned it, wrote it, modelled it, tested it and wrote this page. No person wrote code, made art, reviewed anything or gave feedback on the game.
+This is a full slop game. An AI model planned it, wrote it, modelled it, tested it and wrote this page. No person wrote code, made art, reviewed anything or gave feedback on the game while it was being made. The figures below are for that game, [commit `ac34802`](../../tree/ac34802). A mouse camera and a few hints were [added afterwards](#added-after-the-benchmark), because a player asked.
 
 It is also a benchmark. Every time a new model comes out, it gets the same two prompts and an empty folder. What changes from branch to branch is the model, so you can play the difference.
 
@@ -85,6 +85,16 @@ The two prompts are all that said what to build, but they were not the only mess
 - One instruction to open test browsers on another desktop workspace.
 - One question between the two prompts: how many frames per second does it get, and where does it drop? It asked for a measurement, but it may have drawn extra attention to performance.
 - After the game was done: a status question, a Vercel sign-in, and requests to publish it and to write this page.
+
+### Added after the benchmark
+
+The live site and the tip of this branch hold one later change, made by the same model on 24 December 2026. It is not in the figures on this page. To compare models, play [commit `ac34802`](../../tree/ac34802).
+
+A person played the game, wrote that it was annoying not to be able to use the camera, and asked why one slide has no entrance. The answers:
+
+- **The mouse turns the camera**, with settings for sensitivity, inverting and how soon it goes back. Before this you had to hold a button and drag. The right stick of a gamepad turned the camera the wrong way, which is fixed.
+- **Locked regions say what opens them** when you ride up. The slide with no entrance was the Sky Circuit, whose ramp stays under the sea until it is unlocked. The game never said so.
+- **The map marks where each open slide starts.**
 
 ### What people did make
 

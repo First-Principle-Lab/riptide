@@ -67,6 +67,7 @@ export class Cameras {
   private oy = 0;
   private op = 0;
   private idle = 0;
+  /** 1 while the player is looking around: automatic moves wait. */ private mine = 0;
   private look: V3 = [0, 0, 0];
   private focus: V3 = [0, 0, 0];
   private roll = 0;
@@ -103,7 +104,7 @@ export class Cameras {
     this.dist = 6;
     this.oy = this.op = 0;
   }
-  update(dt: number, s: Subject, W: World, o: { fov: number; shake: number; back: boolean; ox: number; oy: number; hang: boolean }) {
+  update(dt: number, s: Subject, W: World, o: { fov: number; shake: number; back: boolean; ox: number; oy: number; hang: boolean; rest: number }) {
     this.t += dt;
     this.dipV += (-this.dip * 120 - this.dipV * 11) * dt;
     this.dip = clamp(this.dip + this.dipV * dt, -0.75, 0.4);
@@ -117,14 +118,28 @@ export class Cameras {
       this.focus = [...tgt];
       this.cut = true;
     }
-    if (Math.abs(o.ox) + Math.abs(o.oy) > 1e-3) {
-      this.oy = clamp(this.oy + o.ox, -3.1, 3.1);
-      this.op = clamp(this.op + o.oy, -0.6, 0.9);
+    // looking around: to the right is to the right, all the way round, and up as far as the sky
+    const turned = Math.abs(o.ox) + Math.abs(o.oy) > 1e-4;
+    if (turned) {
+      this.oy = wrapPi(this.oy + o.ox);
+      this.op = clamp(this.op + o.oy, -0.55 - this.pitch, 1.25 - this.pitch);
       this.idle = 0;
-    } else if ((this.idle += dt) > 1.1 && sp > 3) {
-      this.oy *= 1 - damp(3, dt);
-      this.op *= 1 - damp(3, dt);
+      // the picture turns in this very frame; the springs below only see to the rest
+      if (this.mode !== 2 && !this.cut) {
+        const t = qaxis(this.up, -o.ox),
+          a = qrot(t, sub(this.p, this.focus)),
+          b = qrot(t, sub(this.look, this.focus));
+        for (let i = 0; i < 3; i++) {
+          this.p[i] = this.focus[i] + a[i];
+          this.look[i] = this.focus[i] + b[i];
+        }
+      }
+    } else if ((this.idle += dt) > o.rest && sp > 3) {
+      const k = 1 - damp(3 * smooth(0, 0.6, this.idle - o.rest), dt);
+      this.oy *= k;
+      this.op *= k;
     }
+    this.mine += (+(this.idle < 0.9 && Math.abs(this.oy) + Math.abs(this.op) > 0.02) - this.mine) * damp(5, dt);
     const f = qrot(s.q, [0, 0, -1]),
       fh = Math.hypot(f[0], f[2]);
     const face = Math.atan2(f[0], -f[2]),
@@ -173,21 +188,22 @@ export class Cameras {
     this.dist += (dT - this.dist) * damp(3, dt);
     const slope = s.track ? 0 : clamp(s.v[1] * 0.012, -0.22, 0.22);
     this.pitch += (0.155 - slope * (s.airborne ? 1.6 : 0.6) + (s.airborne ? 0.07 : 0) - this.pitch) * damp(3, dt);
-    const y = this.yaw + this.oy + this.hang * 0.95 * this.side0 + (o.back ? Math.PI : 0),
-      pi = clamp(this.pitch + this.op - this.hang * 0.1, -0.35, 1.3);
+    const all = this.pitch + this.op - this.hang * 0.1,
+      y = this.yaw + this.oy + this.hang * 0.95 * this.side0 * (1 - this.mine) + (o.back ? Math.PI : 0),
+      pi = clamp(all, -0.12, 1.3),
+      rise = this.op < 0 ? Math.tan(clamp(pi - all, 0, 0.6)) : 0; // lower than this the camera would be in the sea, so it looks up instead
     let dir: V3 = [-Math.sin(y) * Math.cos(pi), Math.sin(pi), Math.cos(y) * Math.cos(pi)];
     if (s.track && !s.airborne) {
       // hold the camera behind the hull along the deck, so that loops turn with you
-      const b = qrot(s.q, [0, 0, 1]),
-        u = this.up,
+      const u = this.up,
+        b = qrot(qaxis(u, -this.oy - (o.back ? Math.PI : 0)), qrot(s.q, [0, 0, 1])),
         d2 = nrm([
           b[0] * Math.cos(pi) + u[0] * Math.sin(pi),
           b[1] * Math.cos(pi) + u[1] * Math.sin(pi),
           b[2] * Math.cos(pi) + u[2] * Math.sin(pi),
         ]);
       const steep = smooth(0.92, 0.6, s.up[1]);
-      if (Math.abs(this.oy) < 0.05 && !o.back)
-        dir = nrm([lerp(dir[0], d2[0], steep), lerp(dir[1], d2[1], steep), lerp(dir[2], d2[2], steep)]);
+      dir = nrm([lerp(dir[0], d2[0], steep), lerp(dir[1], d2[1], steep), lerp(dir[2], d2[2], steep)]);
     }
     const hi = 1.02 + this.dip * 0.55 * Math.min(1, o.shake);
     const c: V3 = [this.focus[0] + this.up[0] * hi, this.focus[1] + this.up[1] * hi, this.focus[2] + this.up[2] * hi];
@@ -200,8 +216,13 @@ export class Cameras {
         e = 1 - kp;
       for (let i = 0; i < 3; i++) this.p[i] += v[i] * dt * e;
     }
-    const ah = lerp(1.2, 4.5, spd) * (1 - this.hang * 0.8) * (o.back ? -1 : 1) * (Math.abs(this.oy) > 0.3 ? 0 : 1);
-    const l: V3 = [c[0] - dir[0] * ah, c[1] - dir[1] * ah * 0.2 + 0.25, c[2] - dir[2] * ah];
+    const ah = lerp(1.2, 4.5, spd) * (1 - this.hang * 0.8) * (o.back ? -1 : 1) * smooth(0.6, 0.15, Math.abs(this.oy)),
+      up = rise * this.dist;
+    const l: V3 = [
+      c[0] - dir[0] * ah + this.up[0] * up,
+      c[1] - dir[1] * ah * 0.2 + 0.25 + this.up[1] * up,
+      c[2] - dir[2] * ah + this.up[2] * up,
+    ];
     this.look = this.cut
       ? l
       : [

@@ -12,6 +12,10 @@ export interface Settings {
   steer: number;
   units: 'kmh' | 'mph';
   invertY: boolean;
+  /** The mouse turns the camera: always, while a button is held, or never. */ mouse: 'move' | 'drag' | 'off';
+  mouseSens: number;
+  stickSens: number;
+  /** How soon the camera goes back behind the ski once you stop looking around. */ recentre: 'soon' | 'late' | 'never';
   hud: boolean;
   camera: number;
   blur: boolean;
@@ -30,6 +34,10 @@ export const defaults = (): Settings => ({
   steer: 1,
   units: 'kmh',
   invertY: false,
+  mouse: 'move',
+  mouseSens: 1,
+  stickSens: 1,
+  recentre: 'late',
   hud: true,
   camera: 0,
   blur: true,

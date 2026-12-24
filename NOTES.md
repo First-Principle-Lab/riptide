@@ -15,6 +15,7 @@ Every action can be rebound for keyboard and gamepad under Settings.
 | Boost | `Shift` | X |
 | Grabs and no-handers, in the air | `Q` `E` `Z` `X` `C` | D-pad, B |
 | Climb back on, or go back to the last gate | `R` | L3 |
+| Look around | Mouse | Right stick |
 | Camera, look back | `V`, `B` | Y, R3 |
 | Event board, map | `Tab`, `M` | Map: Back |
 | Photo mode, 30-second replay | `P`, `T` | From the pause menu |
@@ -22,6 +23,7 @@ Every action can be rebound for keyboard and gamepad under Settings.
 
 - **Flips and spins:** lean or steer in the air. Lean back for a backflip and sideways for a barrel roll.
 - **Turning needs throttle.** The jet is the rudder. Let go of the throttle and most of the steering goes with it.
+- **Camera:** the mouse turns it all the way round, up and down, and the camera goes back behind the ski 2.5 s after you stop. Sensitivity, inverting, the delay and a button-held mode are in Settings, Camera. The game hides the pointer while you ride; `Esc` gives it back and pauses.
 - **Diving:** hop, then hold lean forward so the nose goes in first. You get about four seconds below.
 
 ## How the simulation works
@@ -92,7 +94,7 @@ npm run build && npm run preview &
 npm run test:browser           # checks 3 to 7 through window.__bench
 ```
 
-The other browser scripts are in `tools/test/`: `newplayer.mjs` (check 1), `campaign.mjs` (check 2, needs `npm run dev`), `bench.mjs race:neon race:storm` (check 8), `soak.mjs 20` (check 9), `load.mjs 50 30`, `audio.mjs` and `particles.mjs`. They use Chromium at `/usr/lib/chromium/chromium`. Set `BROWSER=/path/to/another` for a different Chrome-based browser, and `PLAIN=1` to start it without extra graphics flags, the way a player would. On Hyprland they open it on workspace 5.
+The other browser scripts are in `tools/test/`: `newplayer.mjs` (check 1), `campaign.mjs` (check 2, needs `npm run dev`), `bench.mjs race:neon race:storm` (check 8), `soak.mjs 20` (check 9), `load.mjs 50 30`, `audio.mjs`, `particles.mjs` and `camera.mjs` (the mouse camera). They use Chromium at `/usr/lib/chromium/chromium`. Set `BROWSER=/path/to/another` for a different Chrome-based browser, and `PLAIN=1` to start it without extra graphics flags, the way a player would. On Hyprland they open it on workspace 5.
 
 ## Missing, simplified or faked
 

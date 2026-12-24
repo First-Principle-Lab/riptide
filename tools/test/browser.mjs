@@ -52,6 +52,26 @@ export async function launch({ width = 1920, height = 1080, args = [], timing = 
     }
   }
   if (!browser) throw new Error('chromium did not start');
+  // The game takes the mouse while you ride. A test must never take the real one from whoever is at the computer, so the page gets a pretend one.
+  const pretend = page =>
+    page
+      ?.evaluateOnNewDocument(() => {
+        let el = null;
+        const tell = () => document.dispatchEvent(new Event('pointerlockchange'));
+        Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get: () => el });
+        Element.prototype.requestPointerLock = function () {
+          el = this;
+          setTimeout(tell);
+          return Promise.resolve();
+        };
+        Document.prototype.exitPointerLock = () => {
+          if (el) setTimeout(tell);
+          el = null;
+        };
+      })
+      .catch(() => {});
+  await pretend((await browser.pages())[0]);
+  browser.on('targetcreated', async t => t.type() === 'page' && pretend(await t.page()));
   const close = async () => {
     // Ended, not asked to quit: Helium crashes on the way out and leaves a core dump. The profile is thrown away in any case.
     try {

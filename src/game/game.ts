@@ -1081,6 +1081,7 @@ export class Game {
     this.scenery.packs.pump();
     this.fx.begin();
     if (this.held) this.holding();
+    c.aiming(this.mode === 'ride' && this.set.mouse === 'move' && !this.bench);
     if (!this.held) this.menuKeys(); // a key pressed during a still counts when it is over
     let k = 1,
       adv = false;
@@ -1268,8 +1269,8 @@ export class Game {
       C.fly(
         real,
         mv,
-        m.dx * kf + c.look.x * real * 1.8,
-        m.dy * kf + c.look.y * real * 1.4,
+        m.dx * kf * this.set.mouseSens + c.look.x * real * 1.8 * this.set.stickSens,
+        m.dy * kf * this.set.mouseSens + c.look.y * real * 1.4 * this.set.stickSens,
         (c.down.has('KeyX') ? 1 : 0) - (c.down.has('KeyZ') ? 1 : 0),
         W,
       );
@@ -1291,19 +1292,23 @@ export class Game {
     if (!dt) return;
     const inv = this.set.invertY ? -1 : 1;
     C.mode = this.mode === 'replay' ? 0 : this.set.camera;
-    const m = c.mouse;
+    const m = c.mouse,
+      ms = this.set.mouse === 'off' ? 0 : 0.0024 * this.set.mouseSens,
+      ss = this.set.stickSens * real;
     C.update(dt, S, W, {
       fov: this.set.fov,
       shake: this.set.shake,
       back: c.val('back') > 0.5 && this.mode === 'ride',
-      ox: -(m.dx * 0.004 + c.look.x * dt * 2.6),
-      oy: (m.dy * 0.003 + c.look.y * dt * 1.8) * inv,
+      ox: m.dx * ms + c.look.x * ss * 2.6,
+      oy: (m.dy * ms * 0.8 + c.look.y * ss * 1.8) * inv,
+      rest: { soon: 1.1, late: 2.5, never: 1e9 }[this.set.recentre] ?? 2.5,
       hang: this.beat.k > 0.3 && this.beat.t > 0 && W.player.airborne && W.player.riderOn && this.pace < 0.95,
     });
   }
   private menuKeys() {
     const c = this.ctl;
     if (this.ui.keys()) return;
+    this.doors();
     if (this.mode === 'ride' && !this.film) {
       if (c.pressed('pause')) this.go('pause');
       else if (c.pressed('map')) this.go('map');
@@ -1322,6 +1327,36 @@ export class Game {
     else if (this.mode === 'map' && c.pressed('map')) this.go('ride');
     else if (this.mode === 'board' && c.pressed('board')) this.go('ride');
     else if (this.mode === 'photo' && c.pressed('photo')) this.go('ride');
+  }
+  private told: Record<string, number> = {};
+  /** Says why a region is shut to a rider who has come up to its gate, or to the Sky Circuit, whose ramp is still under the sea. */
+  private doors() {
+    const W = this.W,
+      P = W.player.pos,
+      now = W.t;
+    if (this.mode !== 'ride' || this.film || W.run || this.bench || W.tick % 20) return;
+    for (const R of REGIONS) {
+      if (!W.locked(R.id)) continue;
+      const sky = R.id === 'sky',
+        g = sky ? W.tracks.byId('skycircuit').def.start : null,
+        b = W.gates[R.id],
+        d = g ? Math.hypot(P[0] - g[0], P[2] - g[2]) : b ? Math.hypot(P[0] - b.x, P[2] - b.z) : 1e9;
+      const key = sky && d < 120 ? 'ramp' : R.id;
+      if (d > 130 && !((sky || !b) && W.region === R.id)) continue; // the Sky Circuit and Storm Shelf have no gate to come up to
+      if (now - (this.told[key] ?? -1e9) < 150) continue;
+      this.told[key] = this.told[R.id] = now;
+      const left = R.score - this.p.score,
+        pts = left > 0 ? `${left.toLocaleString('en')} more points` : '';
+      this.ui.toast(
+        `${R.name} is locked`,
+        sky
+          ? `Win gold in the other six regions and its ramp rises from the sea. You have ${goldRegions(this.p).length} of 6`
+          : this.p.tests[R.id]
+            ? `${pts} open it`
+            : `It takes ${pts && `${pts} and `}a skill test. ${R.test}`,
+        5,
+      );
+    }
   }
   snapPhoto() {
     return new Promise<Blob | null>(r => {

@@ -749,7 +749,7 @@ export class Ui {
     const P = G.W.player.pos;
     for (const R of REGIONS) {
       const lk = G.W.locked(R.id),
-        y = R.id === 'sky' ? R.z + 40 : R.z;
+        y = R.z + (R.id === 'sky' ? 40 : R.id === 'cinder' ? 210 : 0); // clear of the slides' entrances
       m.append(
         el(
           `<button class="pin nav ${lk ? 'lock' : ''}" data-a="pin" data-v="${R.id}" style="left:${clamp(S(R.x), 13, 87)}%;top:${S(y)}%"><b>${R.name}</b><span>${
@@ -763,13 +763,17 @@ export class Ui {
         ),
       );
     }
+    m.querySelectorAll('.ent').forEach(e => e.remove());
+    for (const t of G.W.tracks.tracks)
+      if (!t.id.startsWith('kick') && !G.W.locked(t.def.region as RegionId))
+        m.append(el(`<i class="ent" style="left:${S(t.def.start[0])}%;top:${S(t.def.start[2])}%"></i>`));
     this.r.me.style.left = S(P[0]) + '%';
     this.r.me.style.top = S(P[2]) + '%';
     this.r.me.style.transform = `rotate(${G.heading()}rad)`;
     this.mapPin = this.brd();
     this.mapSide();
     this.setFocus(m.querySelector(`[data-v=${this.mapPin}]`));
-    this.r.mh.innerHTML = '<span><kbd>↑ ↓</kbd>region</span><span><kbd>Enter</kbd>select</span><span><kbd>Esc</kbd>back</span>';
+    this.r.mh.innerHTML = '<span><i class="ent"></i>slide entrance</span><span><kbd>↑ ↓</kbd>region</span><span><kbd>Enter</kbd>select</span><span><kbd>Esc</kbd>back</span>';
   }
   private mapSide() {
     const G = this.G,
@@ -792,6 +796,7 @@ export class Ui {
       ['sound', 'Sound'],
       ['picture', 'Picture'],
       ['ride', 'Riding'],
+      ['camera', 'Camera'],
       ['keys', 'Controls'],
     ]
       .map(([k, n]) => `<button class="tab nav ${this.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${n}</button>`)
@@ -851,17 +856,30 @@ export class Ui {
         ['kmh', 'km/h'],
         ['mph', 'mph'],
       ]);
-      seg('invertY', 'Invert camera', '', yn);
-      seg('camera', 'Camera', '', [
-        [0, 'Chase'],
-        [1, 'Wide'],
-        [2, 'Helmet'],
-      ]);
       B.append(
         el(
           '<div class="row"><span>Start over<small>Erases score, medals, ghosts and unlocked regions</small></span><button class="chip nav" style="grid-column:2/4;text-align:center" data-a="wipe">Erase progress</button></div>',
         ),
       );
+    } else if (this.tab === 'camera') {
+      seg('camera', 'View', `Or press ${keyName(G.ctl.keys.view[0] ?? 'KeyV')} while you ride`, [
+        [0, 'Chase'],
+        [1, 'Wide'],
+        [2, 'Helmet'],
+      ]);
+      seg('mouse', 'Mouse turns the camera', 'Esc gives you the pointer back', [
+        ['move', 'Always'],
+        ['drag', 'Button held'],
+        ['off', 'Never'],
+      ]);
+      range('mouseSens', 'Mouse sensitivity', '', 0.1, 3, 0.05, pc);
+      range('stickSens', 'Right stick sensitivity', 'Gamepad', 0.2, 3, 0.05, pc);
+      seg('recentre', 'Go back behind the ski', 'When you stop looking around', [
+        ['soon', 'After 1 s'],
+        ['late', 'After 2.5 s'],
+        ['never', 'Never'],
+      ]);
+      seg('invertY', 'Invert up and down', '', yn);
     } else {
       const k = el(
         '<div class="kb"><span></span><span style="text-align:center">Keyboard</span><span style="text-align:center">Gamepad</span></div>',
