@@ -4,13 +4,35 @@ This is a full slop game. An AI model planned it, wrote it, modelled it, tested 
 
 It is also a benchmark. Every time a new model comes out, it gets the same two prompts and an empty folder. What changes from branch to branch is the model, so you can play the difference.
 
+| | Claude Opus 5.6 |
+|---|---|
+| Play it | [riptide-jetski.vercel.app](https://riptide-jetski.vercel.app) |
+| Branch | `opus5.6-x-high` |
+| Effort | xhigh |
+| Tool | Claude Code 2.1.355, inside T3 Code |
+| **What it took** | |
+| Cost at API prices | **$212** ([how it adds up](#what-it-cost)) |
+| Tokens in total | **390 million** |
+| Tokens the model wrote | 2.92 million, of which 0.84 million were thinking |
+| Tokens it read for the first time | 9.85 million |
+| Tokens it read again from the cache | 377.6 million |
+| Context compactions | **26**, each at about 370,000 tokens |
+| Tool calls | **2,289**: 1,798 shell commands, 459 file reads (457 of them images, mostly its own screenshots), 32 others |
+| Model responses | 1,656 |
+| Subagents | None |
+| Working time | About 23 hours, over 37 hours on the clock |
+| First finished version | After 9 h 15 min and $91 |
+| Messages from a person | The 2 prompts, 6 times "continue", [2 others](#everything-else-a-person-typed) |
+| **What came out** | |
+| The brief's nine checks | 9 of 9 in Chromium, measured by the model itself, [with notes](#results) |
+| Slowest region, in a race | 94 fps on a GTX 1660 SUPER at 1920×1080 |
+| Whole game | 58 MB, riding after 11.8 s at 50 Mbit/s |
+| Code | 17,500 lines of TypeScript, 2,300 of Python for Blender, 700 long lines of shaders |
+| Libraries the game loads | None |
+
+The next model adds a column.
+
 ![The title film](public/hero.webp)
-
-| Model | Effort | Play | Branch | Brief's nine checks | Slowest region | Time to first finished version | Output tokens |
-|---|---|---|---|---|---|---|---|
-| Claude Opus 5.6 | xhigh | [riptide-jetski.vercel.app](https://riptide-jetski.vercel.app) | `opus5.6-x-high` | 9 of 9 in Chromium, [with notes](#results) | 94 fps | 9 h 15 min | 2.58 million |
-
-The next model adds a row.
 
 ## The two prompts
 
@@ -25,31 +47,48 @@ Both files are word for word, spelling mistakes included. Please don't fix them,
 2. When it says it has finished, paste prompt 2.
 3. If a usage limit or a crash cuts it off, send "continue" and nothing more.
 4. Don't say what looks wrong or what to change. That is what is being tested.
-5. Push the result to a branch named after the model and effort, such as `opus5.6-x-high`. Deploy it and add a row to the table above.
+5. Push the result to a branch named after the model and effort, such as `opus5.6-x-high`. Deploy it and add a column to the table above.
+6. Count tokens, tool calls and compactions up to the moment the model says it has finished prompt 2. Publishing and writing the README don't count. Include the calls that write the summaries: Claude Code logs those in a separate file, and they are easy to miss.
 
 Use the same PC if you can. The brief's performance targets are for a GTX 1660 SUPER, a Ryzen 5 3600 and a 1920×1080 window.
 
 ## This run: Claude Opus 5.6
 
-| | |
-|---|---|
-| Effort | xhigh |
-| Tool | Claude Code 2.1.355, inside T3 Code |
-| Dates | 22 to 24 December 2026 |
-| Prompt 1 | 9 h 15 min, then the model declared it finished |
-| Prompt 2 | 24 hours, of which about 10 were spent waiting for usage limits to reset |
-| Output | 2.58 million tokens, 2,309 tool calls |
-| Context | Filled up and was summarised 26 times |
-| Code | About 17,500 lines of TypeScript, 2,300 of Python for Blender, and 700 long lines of shaders |
+| | Prompt 1 | Question in between | Prompt 2 | Total |
+|---|---|---|---|---|
+| Time on the clock | 9 h 15 min | | 24 h, about 11 of them waiting, mostly for usage limits to reset | 37 h, 22 to 24 December 2026 |
+| Model responses | 637 | 34 | 985 | 1,656 |
+| Tool calls | 815 | 42 | 1,432 | 2,289 |
+| Compactions | 11 | 0 | 15 | 26 |
+| Tokens written | 1.55 million | 0.06 million | 1.32 million | 2.92 million |
+| Cost at API prices | $90.60 | $5.43 | $116.36 | $212.39 |
 
-**Everything else a person typed.** The two prompts are all that said what to build, but they were not the only messages:
+### What it cost
+
+Nobody paid this bill: the run used a subscription. It is what the same tokens would cost through the API, at [Anthropic's prices](https://platform.claude.com/docs/en/about-claude/pricing) for Claude Opus 5.6 on 24 December 2026.
+
+| | Tokens | Price per million | Cost |
+|---|---|---|---|
+| Written by the model, thinking included | 2,922,868 | $20 | $58.46 |
+| Read for the first time and stored in the cache for an hour | 9,753,914 | $8 | $78.03 |
+| Read again from the cache | 377,583,737 | $0.20 | $75.52 |
+| Other new input | 93,051 | $4 to $5 | $0.38 |
+| **Total** | **390,353,570** | | **$212.39** |
+
+The model sees the whole conversation again on every response, which is why the cached number is so large. Without the cache, the same work would have cost about $1,608. The 26 compactions are included and cost $9.27 of the total. One web search is not included.
+
+### Everything else a person typed
+
+The two prompts are all that said what to build, but they were not the only messages:
 
 - Six messages that said "continue", after usage limits, an expired login and interrupted turns.
 - One instruction to open test browsers on another desktop workspace.
 - One question between the two prompts: how many frames per second does it get, and where does it drop? It asked for a measurement, but it may have drawn extra attention to performance.
 - After the game was done: a status question, a Vercel sign-in, and requests to publish it and to write this page.
 
-**What people did make.** The rocks, trees, textures and fonts start from free assets by other people, and the riders come from a free human generator. They are all listed in [CREDITS.md](CREDITS.md).
+### What people did make
+
+The rocks, trees, textures and fonts start from free assets by other people, and the riders come from a free human generator. They are all listed in [CREDITS.md](CREDITS.md).
 
 ## Results
 
